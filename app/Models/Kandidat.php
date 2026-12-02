@@ -10,19 +10,20 @@ class Kandidat extends Model
 {
     protected $table = 'kandidat';
 
+    public $timestamps = false;
+
     protected $fillable = [
-        'periode_id',
-        'nomor_urut',
-        'nama_ketua',
-        'nama_wakil',
+        'id_periode',
+        'no_urut',
+        'nama_kandidat',
+        'foto',
         'visi',
         'misi',
-        'foto',
     ];
 
     public function periode(): BelongsTo
     {
-        return $this->belongsTo(PeriodePemilihan::class, 'periode_id');
+        return $this->belongsTo(PeriodePemilihan::class, 'id_periode', 'id_periode');
     }
 
     public function suara(): HasMany

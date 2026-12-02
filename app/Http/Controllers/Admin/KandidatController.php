@@ -12,33 +12,43 @@ use Illuminate\Validation\Rule;
 
 class KandidatController extends Controller
 {
+    public $timestamps = false;
+
     public function index()
     {
         $periode = PeriodePemilihan::getAktif();
         $kandidats = Kandidat::with('periode')
-            ->when($periode, fn ($q) => $q->where('periode_id', $periode->id))
-            ->orderBy('nomor_urut')
+            ->when($periode, fn ($q) => $q->where('id_periode', $periode->id_periode))
+            ->orderBy('no_urut')
             ->get();
 
-        $periodes = PeriodePemilihan::orderByDesc('waktu_mulai')->get();
+        $periodes = PeriodePemilihan::orderByDesc('tanggal_mulai')->get();
 
         return view('admin.kandidat.index', compact('kandidats', 'periodes', 'periode'));
+    }
+
+    public function create()
+    {
+        $periodes = PeriodePemilihan::orderByDesc('tanggal_mulai')->get();
+
+        return view('admin.kandidat.form', compact('periodes'));
+    }
+
+    public function edit(Kandidat $kandidat)
+    {
+        $periodes = PeriodePemilihan::orderByDesc('tanggal_mulai')->get();
+
+        return view('admin.kandidat.form', compact('kandidat', 'periodes'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'periode_id' => ['required', 'exists:periode_pemilihan,id'],
-            'nomor_urut' => [
-                'required',
-                'integer',
-                'min:1',
-                Rule::unique('kandidat')->where(fn ($q) => $q->where('periode_id', $request->periode_id)),
-            ],
-            'nama_ketua' => ['required', 'string', 'max:100'],
-            'nama_wakil' => ['nullable', 'string', 'max:100'],
-            'visi' => ['required', 'string'],
-            'misi' => ['required', 'string'],
+            'id_periode' => ['required', 'exists:periode_pemilihan,id_periode'],
+            'no_urut' => ['required', 'integer', 'min:1'],
+            'nama_kandidat' => ['required', 'string', 'max:100'],
+            'visi' => ['nullable', 'string'],
+            'misi' => ['nullable', 'string'],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
@@ -46,29 +56,27 @@ class KandidatController extends Controller
             $validated['foto'] = $request->file('foto')->store('kandidat', 'public');
         }
 
-        $kandidat = Kandidat::create($validated);
+        Kandidat::create($validated);
 
-        AuditLog::catat('CREATE', 'KANDIDAT', $kandidat->id, "Menambah kandidat No. {$kandidat->nomor_urut}: {$kandidat->nama_ketua}", null, $kandidat->toArray());
-
-        return back()->with('success', 'Kandidat berhasil ditambahkan.');
+        return redirect()->route('admin.kandidat.index')
+            ->with('success', 'Calon berhasil ditambahkan.');
     }
-
+        
     public function update(Request $request, Kandidat $kandidat)
     {
         $validated = $request->validate([
-            'periode_id' => ['required', 'exists:periode_pemilihan,id'],
-            'nomor_urut' => [
+            'id_periode' => ['required', 'exists:periode_pemilihan,id_periode'],
+            'no_urut' => [
                 'required',
                 'integer',
                 'min:1',
                 Rule::unique('kandidat')
                     ->ignore($kandidat->id)
-                    ->where(fn ($q) => $q->where('periode_id', $request->periode_id)),
+                    ->where(fn ($q) => $q->where('id_periode', $request->id_periode)),
             ],
-            'nama_ketua' => ['required', 'string', 'max:100'],
-            'nama_wakil' => ['nullable', 'string', 'max:100'],
-            'visi' => ['required', 'string'],
-            'misi' => ['required', 'string'],
+            'nama_kandidat' => ['required', 'string', 'max:100'],
+            'visi' => ['nullable', 'string'],
+            'misi' => ['nullable', 'string'],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
@@ -78,32 +86,27 @@ class KandidatController extends Controller
             if ($kandidat->foto) {
                 Storage::disk('public')->delete($kandidat->foto);
             }
+
             $validated['foto'] = $request->file('foto')->store('kandidat', 'public');
+        } else {
+            unset($validated['foto']);
         }
 
         $kandidat->update($validated);
 
-        AuditLog::catat('UPDATE', 'KANDIDAT', $kandidat->id, "Mengubah kandidat No. {$kandidat->nomor_urut}", $lama, $kandidat->fresh()->toArray());
-
-        return back()->with('success', 'Data kandidat berhasil diperbarui.');
+        return redirect()->route('admin.dashboard')
+            ->with('success', 'Data kandidat berhasil diperbarui.');
     }
 
     public function destroy(Kandidat $kandidat)
     {
-        if ($kandidat->suara()->exists()) {
-            return back()->withErrors(['kandidat' => 'Kandidat tidak dapat dihapus karena sudah memiliki perolehan suara.']);
-        }
-
-        $lama = $kandidat->toArray();
-
         if ($kandidat->foto) {
             Storage::disk('public')->delete($kandidat->foto);
         }
 
         $kandidat->delete();
 
-        AuditLog::catat('DELETE', 'KANDIDAT', $lama['id'], "Menghapus kandidat No. {$lama['nomor_urut']}", $lama, null);
-
-        return back()->with('success', 'Kandidat berhasil dihapus.');
+        return redirect()->route('admin.dashboard')
+            ->with('success', 'Kandidat berhasil dihapus.');
     }
 }

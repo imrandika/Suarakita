@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\RegisterAdminController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\KandidatController;
 use App\Http\Controllers\Admin\PemilihController;
@@ -17,6 +18,11 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/login', [UnifiedAuthController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [UnifiedAuthController::class, 'login'])->name('login.store');
 Route::post('/logout', [UnifiedAuthController::class, 'logout'])->name('logout');
+Route::get('/register-admin', [RegisterAdminController::class, 'create'])
+    ->name('admin.register');
+
+Route::post('/register-admin', [RegisterAdminController::class, 'store'])
+    ->name('admin.register.store');
 
 // Area Panitia / Admin
 Route::prefix('admin')
@@ -29,7 +35,7 @@ Route::prefix('admin')
         Route::resource('periode', PeriodeController::class)->except(['create', 'edit', 'show']);
         Route::patch('/periode/{periode}/toggle', [PeriodeController::class, 'toggleAktif'])->name('periode.toggle');
 
-        Route::resource('kandidat', KandidatController::class)->except(['create', 'edit', 'show']);
+        Route::resource('kandidat', KandidatController::class)->except(['show']);
         Route::resource('pemilih', PemilihController::class)->except(['create', 'edit', 'show']);
 
         Route::get('/suara', [SuaraController::class, 'index'])->name('suara.index');

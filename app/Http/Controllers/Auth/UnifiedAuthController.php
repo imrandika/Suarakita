@@ -49,13 +49,11 @@ class UnifiedAuthController extends Controller
         $password = $request->input('password');
 
         // Jika input berupa format email -> autentikasi sebagai Admin (guard: web)
-        if (filter_var($loginInput, FILTER_VALIDATE_EMAIL)) {
-            if (Auth::guard('web')->attempt(['email' => $loginInput, 'password' => $password], $request->boolean('remember'))) {
-                RateLimiter::clear($throttleKey);
-                $request->session()->regenerate();
+        if (Auth::guard('web')->attempt(['email' => $loginInput, 'password' => $password], $request->boolean('remember'))) {
+            RateLimiter::clear($throttleKey);
+            $request->session()->regenerate();
 
-                return redirect()->intended(route('admin.dashboard'));
-            }
+            return redirect()->route('admin.dashboard');
         } else {
             // Selain email -> autentikasi sebagai Pemilih menggunakan NIM (guard: pemilih)
             if (Auth::guard('pemilih')->attempt(['nim' => $loginInput, 'password' => $password])) {
@@ -88,6 +86,6 @@ class UnifiedAuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('home');
+        return redirect()->route('login');
     }
 }

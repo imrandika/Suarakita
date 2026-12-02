@@ -9,46 +9,51 @@ class PeriodePemilihan extends Model
 {
     protected $table = 'periode_pemilihan';
 
+    protected $primaryKey = 'id_periode';
+
+    public $timestamps = false;
+
     protected $fillable = [
-        'nama_kegiatan',
-        'waktu_mulai',
-        'waktu_selesai',
-        'status_aktif',
+        'nama_periode',
+        'status',
+        'tanggal_mulai',
+        'tanggal_selesai',
     ];
 
     protected $casts = [
-        'waktu_mulai' => 'datetime',
-        'waktu_selesai' => 'datetime',
-        'status_aktif' => 'boolean',
+        'tanggal_mulai' => 'date',
+        'tanggal_selesai' => 'date',
     ];
 
     public function kandidat(): HasMany
     {
-        return $this->hasMany(Kandidat::class, 'periode_id')->orderBy('nomor_urut');
+        return $this->hasMany(Kandidat::class, 'id_periode', 'id_periode')
+            ->orderBy('no_urut');
     }
 
     public function suara(): HasMany
     {
-        return $this->hasMany(Suara::class, 'periode_id');
+        return $this->hasMany(Suara::class, 'id_periode', 'id_periode');
     }
 
     public function pemilih(): HasMany
     {
-        return $this->hasMany(Pemilih::class, 'periode_id');
+        return $this->hasMany(Pemilih::class, 'id_periode', 'id_periode');
     }
 
     public static function getAktif(): ?self
     {
-        return self::where('status_aktif', true)->first();
+        return self::where('status', 'aktif')->first();
     }
 
     public function isSedangBerlangsung(): bool
     {
-        return $this->status_aktif && now()->between($this->waktu_mulai, $this->waktu_selesai);
+        return $this->status === 'aktif'
+            && now()->between($this->tanggal_mulai, $this->tanggal_selesai);
     }
 
     public function isSudahMulai(): bool
     {
-        return now()->greaterThanOrEqualTo($this->waktu_mulai);
+        return now()->greaterThanOrEqualTo($this->tanggal_mulai);
     }
 }
