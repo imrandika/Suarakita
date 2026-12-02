@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Pemilih;
 use App\Models\User;
 
 return [
@@ -42,6 +43,10 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        'pemilih' => [
+            'driver' => 'session',
+            'provider' => 'pemilih',
+        ],
     ],
 
     /*
@@ -65,6 +70,10 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+        'pemilih' => [
+            'driver' => 'eloquent',
+            'model' => Pemilih::class,
         ],
 
         // 'users' => [
