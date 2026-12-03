@@ -22,10 +22,7 @@ class UnifiedAuthController extends Controller
         }
 
         if (Auth::guard('pemilih')->check()) {
-            /** @var Pemilih $pemilih */
-            $pemilih = Auth::guard('pemilih')->user();
-
-            return redirect()->route($pemilih->sudahMemilih() ? 'voting.selesai' : 'voting.index');
+            return redirect()->route('beranda');
         }
 
         return view('auth.login');
@@ -69,16 +66,14 @@ class UnifiedAuthController extends Controller
                 ]);
             }
 
-            $pemilih = Pemilih::where('id_periode', $periode->id_periode)
-                ->where('nik', $loginInput)
-                ->first();
+            $pemilih = Pemilih::where('nik', $loginInput)->first();
 
             if ($pemilih) {
                 RateLimiter::clear($throttleKey);
                 Auth::guard('pemilih')->login($pemilih);
                 $request->session()->regenerate();
 
-                return redirect()->route($pemilih->sudahMemilih() ? 'voting.selesai' : 'voting.index');
+                return redirect()->route('beranda');
             }
         }
 

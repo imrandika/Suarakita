@@ -13,8 +13,11 @@ class PemilihController extends Controller
     public function index(Request $request)
     {
         $periode = PeriodePemilihan::getAktif();
-        $query = Pemilih::with('periode')
-            ->when($periode, fn ($q) => $q->where('id_periode', $periode->id_periode));
+        $query = Pemilih::with('periode');
+
+        if ($request->filled('id_periode')) {
+            $query->where('id_periode', $request->integer('id_periode'));
+        }
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -32,7 +35,7 @@ class PemilihController extends Controller
 
         $pemilihs = $query->orderBy('nama_lengkap')->paginate(20)->withQueryString();
         $periodes = PeriodePemilihan::orderByDesc('tanggal_mulai')->get();
-        $dptTerkunci = $periode ? $periode->isSudahMulai() : false;
+        $dptTerkunci = $periode ? $periode->status === 'selesai' : false;
 
         return view('admin.pemilih.index', compact('pemilihs', 'periodes', 'periode', 'dptTerkunci'));
     }
@@ -41,8 +44,8 @@ class PemilihController extends Controller
     {
         $periode = PeriodePemilihan::find($request->id_periode) ?? PeriodePemilihan::getAktif();
 
-        if ($periode && $periode->isSudahMulai()) {
-            return back()->withErrors(['dpt' => 'Penambahan DPT dikunci otomatis karena pemilihan sudah dimulai.']);
+        if ($periode && $periode->status === 'selesai') {
+            return back()->withErrors(['dpt' => 'Penambahan DPT dikunci karena periode pemilihan sudah selesai.']);
         }
 
         $validated = $request->validate([
@@ -50,11 +53,14 @@ class PemilihController extends Controller
             'nik' => [
                 'required',
                 'digits:16',
-                Rule::unique('pemilih')->where(fn ($q) => $q->where('id_periode', $request->id_periode)),
+                Rule::unique('pemilih', 'nik'),
             ],
             'nama_lengkap' => ['required', 'string', 'max:100'],
             'alamat' => ['nullable', 'string', 'max:255'],
             'rt_rw' => ['nullable', 'string', 'max:10'],
+        ], [
+            'nik.digits' => 'NIK harus terdiri dari tepat 16 digit angka.',
+            'nik.unique' => 'NIK sudah terdaftar. Setiap NIK bersifat unik dan hanya bisa didaftarkan satu kali.',
         ]);
 
         $validated['status_pilih'] = 'belum';
@@ -71,13 +77,14 @@ class PemilihController extends Controller
             'nik' => [
                 'required',
                 'digits:16',
-                Rule::unique('pemilih')
-                    ->ignore($pemilih->id_pemilih, 'id_pemilih')
-                    ->where(fn ($q) => $q->where('id_periode', $request->id_periode)),
+                Rule::unique('pemilih', 'nik')->ignore($pemilih->id_pemilih, 'id_pemilih'),
             ],
             'nama_lengkap' => ['required', 'string', 'max:100'],
             'alamat' => ['nullable', 'string', 'max:255'],
             'rt_rw' => ['nullable', 'string', 'max:10'],
+        ], [
+            'nik.digits' => 'NIK harus terdiri dari tepat 16 digit angka.',
+            'nik.unique' => 'NIK sudah terdaftar. Setiap NIK bersifat unik dan hanya bisa didaftarkan satu kali.',
         ]);
 
         $pemilih->update($validated);
@@ -89,8 +96,8 @@ class PemilihController extends Controller
     {
         $periode = $pemilih->periode;
 
-        if ($periode && $periode->isSudahMulai()) {
-            return back()->withErrors(['dpt' => 'Penghapusan DPT dikunci otomatis karena pemilihan sudah dimulai.']);
+        if ($periode && $periode->status === 'selesai') {
+            return back()->withErrors(['dpt' => 'Penghapusan DPT dikunci karena periode pemilihan sudah selesai.']);
         }
 
         if ($pemilih->status_pilih === 'sudah') {

@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -64,11 +63,21 @@
             </a>
 
             <!-- MENU -->
-            <nav class="flex items-center gap-2 sm:gap-4">
+            <nav class="flex flex-wrap items-center gap-2 sm:gap-3">
 
                 <a href="{{ route('admin.dashboard') }}"
                    class="px-4 py-2 rounded-lg bg-red-700 text-white text-sm font-semibold">
                     Dashboard
+                </a>
+
+                <a href="{{ route('admin.periode.index') }}"
+                   class="px-4 py-2 rounded-lg text-slate-600 hover:bg-red-50 hover:text-red-700 text-sm font-semibold transition">
+                    Periode
+                </a>
+
+                <a href="{{ route('admin.pemilih.index') }}"
+                   class="px-4 py-2 rounded-lg text-slate-600 hover:bg-red-50 hover:text-red-700 text-sm font-semibold transition">
+                    Pemilih (NIK)
                 </a>
 
                 <a href="{{ route('admin.kandidat.index') }}"
@@ -103,33 +112,81 @@
             </h1>
 
             <p class="text-slate-500 mt-3 text-sm md:text-base">
-                Kelola dan lihat calon lurah yang terdaftar.
+                Kelola jadwal periode pemilihan, data NIK pemilih, dan calon lurah yang terdaftar.
             </p>
         </div>
 
+        @if (session('success'))
+            <div class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-sm font-medium text-emerald-800">
+                {{ session('success') }}
+            </div>
+        @endif
 
-        <!-- INFORMASI JUMLAH PASLON -->
-        <div class="bg-white rounded-2xl shadow-sm border border-red-100 p-6 mb-9 flex items-center justify-between">
+        @if ($errors->any())
+            <div class="mb-6 rounded-xl border border-red-200 bg-red-50 px-5 py-3.5 text-sm font-medium text-red-700">
+                {{ $errors->first() }}
+            </div>
+        @endif
 
-            <div>
-                <p class="text-sm text-slate-500 font-medium">
-                    Jumlah Calon
-                </p>
+        <!-- RINGKASAN STATUS & AKSI CEPAT -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-9">
+            <div class="bg-white rounded-2xl shadow-sm border border-red-100 p-6 flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-slate-500 font-medium">
+                        Jumlah Calon
+                    </p>
+                    <h2 class="text-3xl font-extrabold text-red-700 mt-1">
+                        {{ $kandidat->count() }}
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-1">
+                        calon terdaftar
+                    </p>
+                </div>
 
-                <h2 class="text-3xl font-extrabold text-red-700 mt-1">
-                    {{ $kandidat->count() }}
-                </h2>
-
-                <p class="text-xs text-slate-400 mt-1">
-                    calon terdaftar
-                </p>
+                <div class="w-14 h-14 rounded-2xl bg-red-50 flex items-center justify-center">
+                    <svg class="w-8 h-8 text-red-700" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m16 0v-2a4 4 0 00-3-3.87M14 3.13a4 4 0 010 7.75M14 11a4 4 0 100-8 4 4 0 000 8zM10 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+                    </svg>
+                </div>
             </div>
 
-            <div class="w-14 h-14 rounded-2xl bg-red-50 flex items-center justify-center">
-                <svg class="w-8 h-8 text-red-700" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round"
-                        d="M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m16 0v-2a4 4 0 00-3-3.87M14 3.13a4 4 0 010 7.75M14 11a4 4 0 100-8 4 4 0 000 8zM10 7a4 4 0 11-8 0 4 4 0 018 0z"/>
-                </svg>
+            <div class="bg-white rounded-2xl shadow-sm border border-red-100 p-6 flex flex-col justify-between gap-3">
+                <div>
+                    <p class="text-sm text-slate-500 font-medium">
+                        Periode Pemilihan Aktif
+                    </p>
+                    <h2 class="text-lg font-extrabold text-slate-900 mt-1">
+                        {{ $periode?->nama_periode ?? 'Belum Ada Periode Aktif' }}
+                    </h2>
+                    @if ($periode)
+                        <p class="text-xs text-slate-500 mt-1">
+                            {{ $periode->tanggal_mulai?->format('d M Y') }} – {{ $periode->tanggal_selesai?->format('d M Y') }}
+                        </p>
+                    @endif
+                </div>
+                <a href="{{ route('admin.periode.index') }}"
+                   class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-red-700 hover:bg-red-800 text-white text-xs font-semibold transition">
+                    + Tambah / Kelola Periode
+                </a>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-red-100 p-6 flex flex-col justify-between gap-3">
+                <div>
+                    <p class="text-sm text-slate-500 font-medium">
+                        Total Pemilih (DPT)
+                    </p>
+                    <h2 class="text-3xl font-extrabold text-red-700 mt-1">
+                        {{ $totalDpt }}
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-1">
+                        {{ $suaraMasuk }} sudah memilih &middot; {{ $belumMemilih }} belum memilih
+                    </p>
+                </div>
+                <a href="{{ route('admin.pemilih.index') }}"
+                   class="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-red-700 text-red-700 hover:bg-red-50 text-xs font-semibold transition">
+                    + Tambah NIK Pemilih
+                </a>
             </div>
         </div>
 

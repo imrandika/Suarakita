@@ -15,13 +15,21 @@ class CekBelumMemilih
         $pemilih = auth('pemilih')->user();
 
         if (! $pemilih) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Silakan masuk menggunakan NIK terlebih dahulu.'], 401);
+            }
+
             return redirect()->route('login');
         }
 
         $pemilih->refresh();
 
         if ($pemilih->status_pilih === 'sudah') {
-            return redirect()->route('voting.selesai')
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Anda sudah menggunakan hak suara Anda.'], 409);
+            }
+
+            return redirect()->route('beranda')
                 ->with('info', 'Anda sudah menggunakan hak suara Anda.');
         }
 

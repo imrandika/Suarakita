@@ -2,39 +2,41 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Kandidat;
 use App\Models\Pemilih;
 use App\Models\PencatatanSuara;
 use App\Models\PeriodePemilihan;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class VotingController extends Controller
 {
-    public function index()
+    public function index(): RedirectResponse
     {
-        $periode = PeriodePemilihan::getAktif();
-        $kandidat = Kandidat::where('id_periode', $periode->id_periode)
-            ->orderBy('no_urut')
-            ->get();
-
-        return view('voting.index', compact('periode', 'kandidat'));
+        return redirect()->route('beranda');
     }
 
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse|RedirectResponse
     {
         $periode = PeriodePemilihan::getAktif();
 
         if (! $periode || ! $periode->isSedangBerlangsung()) {
-            return back()->withErrors(['voting' => 'Waktu pemilihan tidak aktif atau sudah berakhir.']);
+            $message = 'Waktu pemilihan tidak aktif atau sudah berakhir.';
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 422);
+            }
+
+            return back()->withErrors(['voting' => $message]);
         }
 
         $validated = $request->validate([
             'id_kandidat' => [
                 'required',
                 'integer',
-                Rule::exists('kandidat', 'id')->where(fn ($q) => $q->where('id_periode', $periode->id_periode)),
+                Rule::exists('kandidat', 'id'),
             ],
         ]);
 
@@ -62,24 +64,28 @@ class VotingController extends Controller
                 ]);
             });
         } catch (\RuntimeException $e) {
-            return redirect()->route('voting.selesai')->with('info', $e->getMessage());
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage()], 409);
+            }
+
+            return redirect()->route('beranda')->with('info', $e->getMessage());
         }
 
-        return redirect()->route('voting.selesai')
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Terima kasih! Suara Anda berhasil dicatat.',
+                'voted_kandidat_id' => (int) $validated['id_kandidat'],
+                'stats' => HomeController::buildVoteStats($periode),
+            ]);
+        }
+
+        return redirect()->route('beranda')
             ->with('success', 'Terima kasih! Suara Anda berhasil dicatat.');
     }
 
-    public function selesai()
+    public function selesai(): RedirectResponse
     {
-        /** @var Pemilih $pemilih */
-        $pemilih = auth('pemilih')->user();
-
-        if (! $pemilih->sudahMemilih()) {
-            return redirect()->route('voting.index');
-        }
-
-        $buktiSuara = $pemilih->pencatatanSuara;
-
-        return view('voting.selesai', compact('pemilih', 'buktiSuara'));
+        return redirect()->route('beranda');
     }
 }

@@ -1,18 +1,21 @@
 <?php
 
-use App\Http\Controllers\Auth\RegisterAdminController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\KandidatController;
 use App\Http\Controllers\Admin\PemilihController;
 use App\Http\Controllers\Admin\PeriodeController;
 use App\Http\Controllers\Admin\SuaraController;
+use App\Http\Controllers\Auth\RegisterAdminController;
 use App\Http\Controllers\Auth\UnifiedAuthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\VotingController;
 use Illuminate\Support\Facades\Route;
 
-// Halaman Publik
-Route::get('/', fn () => redirect()->route('login'))->name('home');
+// Halaman Pertama (Login) & Beranda Terproteksi
+Route::get('/', [UnifiedAuthController::class, 'showLoginForm'])->name('home');
+Route::get('/beranda', [HomeController::class, 'index'])
+    ->middleware(['auth:pemilih,web'])
+    ->name('beranda');
 
 // Autentikasi Terpadu (Admin via Email & Pemilih via NIM)
 Route::get('/login', [UnifiedAuthController::class, 'showLoginForm'])->name('login');

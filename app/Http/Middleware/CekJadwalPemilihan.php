@@ -14,7 +14,13 @@ class CekJadwalPemilihan
         $periode = PeriodePemilihan::getAktif();
 
         if (! $periode || ! $periode->isSedangBerlangsung()) {
-            abort(403, 'Bilik suara sedang ditutup karena berada di luar jadwal pemilihan aktif.');
+            $message = 'Bilik suara sedang ditutup karena berada di luar jadwal pemilihan aktif.';
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 403);
+            }
+
+            abort(403, $message);
         }
 
         return $next($request);
