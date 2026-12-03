@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\AuditLog;
 use App\Models\Pemilih;
 use App\Models\PeriodePemilihan;
 use Illuminate\Http\Request;
@@ -13,60 +12,54 @@ class PemilihController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Pemilih::query();
+        $periode = PeriodePemilihan::getAktif();
+        $query = Pemilih::with('periode')
+            ->when($periode, fn ($q) => $q->where('id_periode', $periode->id_periode));
 
-        // FR-15: Pencarian berdasarkan NIM atau Nama
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
-                $q->where('nim', 'like', "%{$search}%")
-                    ->orWhere('nama_lengkap', 'like', "%{$search}%");
+                $q->where('nik', 'like', "%{$search}%")
+                    ->orWhere('nama_lengkap', 'like', "%{$search}%")
+                    ->orWhere('rt_rw', 'like', "%{$search}%");
             });
         }
 
-        // FR-15: Filter status memilih (sudah / belum)
         if ($request->filled('status')) {
-            if ($request->input('status') === 'sudah') {
-                $query->where('status_memilih', true);
-            } elseif ($request->input('status') === 'belum') {
-                $query->where('status_memilih', false);
+            if (in_array($request->input('status'), ['belum', 'sudah'], true)) {
+                $query->where('status_pilih', $request->input('status'));
             }
         }
 
-        $pemilihs = $query->orderBy('nim')->paginate(20)->withQueryString();
-        $periode = PeriodePemilihan::getAktif();
+        $pemilihs = $query->orderBy('nama_lengkap')->paginate(20)->withQueryString();
+        $periodes = PeriodePemilihan::orderByDesc('tanggal_mulai')->get();
         $dptTerkunci = $periode ? $periode->isSudahMulai() : false;
 
-        return view('admin.pemilih.index', compact('pemilihs', 'dptTerkunci'));
+        return view('admin.pemilih.index', compact('pemilihs', 'periodes', 'periode', 'dptTerkunci'));
     }
 
     public function store(Request $request)
     {
-        $periode = PeriodePemilihan::getAktif();
+        $periode = PeriodePemilihan::find($request->id_periode) ?? PeriodePemilihan::getAktif();
 
-        // SEC-05: Kunci penambahan DPT setelah waktu_mulai berjalan
         if ($periode && $periode->isSudahMulai()) {
             return back()->withErrors(['dpt' => 'Penambahan DPT dikunci otomatis karena pemilihan sudah dimulai.']);
         }
 
         $validated = $request->validate([
-            'nim' => ['required', 'string', 'max:20', 'unique:pemilih,nim'],
+            'id_periode' => ['required', 'exists:periode_pemilihan,id_periode'],
+            'nik' => [
+                'required',
+                'digits:16',
+                Rule::unique('pemilih')->where(fn ($q) => $q->where('id_periode', $request->id_periode)),
+            ],
             'nama_lengkap' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:100', 'unique:pemilih,email'],
-            'password' => ['required', 'string', 'min:8'],
+            'alamat' => ['nullable', 'string', 'max:255'],
+            'rt_rw' => ['nullable', 'string', 'max:10'],
         ]);
 
-        $validated['periode_id'] = $periode?->id;
+        $validated['status_pilih'] = 'belum';
 
-        $pemilih = Pemilih::create($validated);
-
-        AuditLog::catat(
-            'CREATE',
-            'DPT',
-            $pemilih->id,
-            "Menambah DPT: {$pemilih->nim} - {$pemilih->nama_lengkap}",
-            null,
-            $pemilih->only(['id', 'nim', 'nama_lengkap', 'email'])
-        );
+        Pemilih::create($validated);
 
         return back()->with('success', 'Data pemilih berhasil ditambahkan ke DPT.');
     }
@@ -74,56 +67,37 @@ class PemilihController extends Controller
     public function update(Request $request, Pemilih $pemilih)
     {
         $validated = $request->validate([
-            'nim' => ['required', 'string', 'max:20', Rule::unique('pemilih', 'nim')->ignore($pemilih->id)],
+            'id_periode' => ['required', 'exists:periode_pemilihan,id_periode'],
+            'nik' => [
+                'required',
+                'digits:16',
+                Rule::unique('pemilih')
+                    ->ignore($pemilih->id_pemilih, 'id_pemilih')
+                    ->where(fn ($q) => $q->where('id_periode', $request->id_periode)),
+            ],
             'nama_lengkap' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:100', Rule::unique('pemilih', 'email')->ignore($pemilih->id)],
-            'password' => ['nullable', 'string', 'min:8'],
+            'alamat' => ['nullable', 'string', 'max:255'],
+            'rt_rw' => ['nullable', 'string', 'max:10'],
         ]);
 
-        $lama = $pemilih->only(['id', 'nim', 'nama_lengkap', 'email']);
-
-        if (empty($validated['password'])) {
-            unset($validated['password']);
-        }
-
         $pemilih->update($validated);
-
-        AuditLog::catat(
-            'UPDATE',
-            'DPT',
-            $pemilih->id,
-            "Mengubah DPT: {$pemilih->nim} - {$pemilih->nama_lengkap}",
-            $lama,
-            $pemilih->only(['id', 'nim', 'nama_lengkap', 'email'])
-        );
 
         return back()->with('success', 'Data pemilih berhasil diperbarui.');
     }
 
     public function destroy(Pemilih $pemilih)
     {
-        $periode = PeriodePemilihan::getAktif();
+        $periode = $pemilih->periode;
 
-        // SEC-05: Kunci penghapusan DPT setelah waktu_mulai berjalan
         if ($periode && $periode->isSudahMulai()) {
             return back()->withErrors(['dpt' => 'Penghapusan DPT dikunci otomatis karena pemilihan sudah dimulai.']);
         }
 
-        if ($pemilih->status_memilih) {
+        if ($pemilih->status_pilih === 'sudah') {
             return back()->withErrors(['dpt' => 'Pemilih yang sudah menggunakan hak suara tidak dapat dihapus.']);
         }
 
-        $lama = $pemilih->only(['id', 'nim', 'nama_lengkap', 'email']);
         $pemilih->delete();
-
-        AuditLog::catat(
-            'DELETE',
-            'DPT',
-            $lama['id'],
-            "Menghapus DPT: {$lama['nim']} - {$lama['nama_lengkap']}",
-            $lama,
-            null
-        );
 
         return back()->with('success', 'Data pemilih berhasil dihapus dari DPT.');
     }

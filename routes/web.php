@@ -12,7 +12,7 @@ use App\Http\Controllers\VotingController;
 use Illuminate\Support\Facades\Route;
 
 // Halaman Publik
-Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/', fn () => redirect()->route('login'))->name('home');
 
 // Autentikasi Terpadu (Admin via Email & Pemilih via NIM)
 Route::get('/login', [UnifiedAuthController::class, 'showLoginForm'])->name('login');

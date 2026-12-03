@@ -6,15 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Models\Kandidat;
 use App\Models\Pemilih;
 use App\Models\PeriodePemilihan;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Collection;
+use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(): View
     {
         $periode = PeriodePemilihan::getAktif();
 
-        $totalDpt = Pemilih::count();
-        $suaraMasuk = Pemilih::where('status_pilih', true)->count();
+        $totalDpt = $periode ? Pemilih::where('id_periode', $periode->id_periode)->count() : 0;
+        $suaraMasuk = $periode ? Pemilih::where('id_periode', $periode->id_periode)->where('status_pilih', 'sudah')->count() : 0;
         $belumMemilih = $totalDpt - $suaraMasuk;
 
         $persentasePartisipasi = $totalDpt > 0
@@ -37,12 +40,11 @@ class DashboardController extends Controller
         ));
     }
 
-    public function quickCountJson()
+    public function quickCountJson(): JsonResponse
     {
         $periode = PeriodePemilihan::getAktif();
-
-        $totalDpt = Pemilih::count();
-        $suaraMasuk = Pemilih::where('status_pilih', true)->count();
+        $totalDpt = $periode ? Pemilih::where('id_periode', $periode->id_periode)->count() : 0;
+        $suaraMasuk = $periode ? Pemilih::where('id_periode', $periode->id_periode)->where('status_pilih', 'sudah')->count() : 0;
 
         return response()->json([
             'total_dpt' => $totalDpt,
@@ -55,20 +57,21 @@ class DashboardController extends Controller
         ]);
     }
 
-    private function getQuickCountData(?PeriodePemilihan $periode)
+    private function getQuickCountData(?PeriodePemilihan $periode): Collection
     {
         if (! $periode) {
             return collect();
         }
 
         return Kandidat::where('id_periode', $periode->id_periode)
+            ->withCount('pencatatanSuara')
             ->orderBy('no_urut')
             ->get()
             ->map(fn ($k) => [
                 'id' => $k->id,
-                'nomor_urut' => $k->no_urut,
+                'no_urut' => $k->no_urut,
                 'nama_kandidat' => $k->nama_kandidat,
-                'total_suara' => 0,
+                'total_suara' => $k->pencatatan_suara_count,
             ]);
     }
 }

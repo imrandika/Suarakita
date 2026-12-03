@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Pemilih;
+use App\Models\PeriodePemilihan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,9 +22,10 @@ class UnifiedAuthController extends Controller
         }
 
         if (Auth::guard('pemilih')->check()) {
+            /** @var Pemilih $pemilih */
             $pemilih = Auth::guard('pemilih')->user();
 
-            return redirect()->route($pemilih->status_memilih ? 'voting.selesai' : 'voting.index');
+            return redirect()->route($pemilih->sudahMemilih() ? 'voting.selesai' : 'voting.index');
         }
 
         return view('auth.login');
@@ -32,7 +35,7 @@ class UnifiedAuthController extends Controller
     {
         $request->validate([
             'login' => ['required', 'string'],
-            'password' => ['required', 'string'],
+            'password' => ['nullable', 'string'],
         ]);
 
         $throttleKey = Str::transliterate(Str::lower($request->input('login')).'|'.$request->ip());
@@ -41,47 +44,55 @@ class UnifiedAuthController extends Controller
             $seconds = RateLimiter::availableIn($throttleKey);
 
             throw ValidationException::withMessages([
-                'login' => "Terlalu banyak percobaan login. Silakan coba lagi dalam {$seconds} detik.",
+                'login' => "Terlalu banyak percobaan login. Coba lagi dalam {$seconds} detik.",
             ]);
         }
 
         $loginInput = trim($request->input('login'));
-        $password = $request->input('password');
+        $password = (string) $request->input('password', '');
 
         // Jika input berupa format email -> autentikasi sebagai Admin (guard: web)
-        if (Auth::guard('web')->attempt(['email' => $loginInput, 'password' => $password], $request->boolean('remember'))) {
-            RateLimiter::clear($throttleKey);
-            $request->session()->regenerate();
-
-            return redirect()->route('admin.dashboard');
-        } else {
-            // Selain email -> autentikasi sebagai Pemilih menggunakan NIM (guard: pemilih)
-            if (Auth::guard('pemilih')->attempt(['nim' => $loginInput, 'password' => $password])) {
+        if (filter_var($loginInput, FILTER_VALIDATE_EMAIL)) {
+            if ($password !== '' && Auth::guard('web')->attempt(['email' => $loginInput, 'password' => $password], $request->boolean('remember'))) {
                 RateLimiter::clear($throttleKey);
                 $request->session()->regenerate();
 
-                $pemilih = Auth::guard('pemilih')->user();
+                return redirect()->route('admin.dashboard');
+            }
+        } else {
+            // Login Pemilih memakai NIK (16 digit) sesuai tabel pemilih manual
+            $periode = PeriodePemilihan::getAktif();
 
-                return redirect()->route($pemilih->status_memilih ? 'voting.selesai' : 'voting.index');
+            if (! $periode) {
+                throw ValidationException::withMessages([
+                    'login' => 'Saat ini tidak ada periode pemilihan yang aktif.',
+                ]);
+            }
+
+            $pemilih = Pemilih::where('id_periode', $periode->id_periode)
+                ->where('nik', $loginInput)
+                ->first();
+
+            if ($pemilih) {
+                RateLimiter::clear($throttleKey);
+                Auth::guard('pemilih')->login($pemilih);
+                $request->session()->regenerate();
+
+                return redirect()->route($pemilih->sudahMemilih() ? 'voting.selesai' : 'voting.index');
             }
         }
 
         RateLimiter::hit($throttleKey, 60);
 
         throw ValidationException::withMessages([
-            'login' => 'Email/NIM atau password yang Anda masukkan salah.',
+            'login' => 'NIK tidak terdaftar pada DPT periode aktif atau kredensial Admin salah.',
         ]);
     }
 
     public function logout(Request $request): RedirectResponse
     {
-        if (Auth::guard('web')->check()) {
-            Auth::guard('web')->logout();
-        }
-
-        if (Auth::guard('pemilih')->check()) {
-            Auth::guard('pemilih')->logout();
-        }
+        Auth::guard('web')->logout();
+        Auth::guard('pemilih')->logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

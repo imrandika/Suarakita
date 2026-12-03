@@ -23,38 +23,38 @@ class SuaraController extends Controller
     {
         $data = $this->buildRekapData();
 
-        if (! $data['periode'] || now()->lessThan($data['periode']->waktu_selesai)) {
-            return back()->withErrors(['export' => 'Berita acara resmi hanya dapat diunduh setelah waktu pemilihan berakhir.']);
+        if (! $data['periode'] || now()->lessThanOrEqualTo($data['periode']->tanggal_selesai->endOfDay())) {
+            return back()->withErrors(['export' => 'Berita acara resmi hanya dapat diunduh setelah tanggal pemilihan berakhir.']);
         }
 
         $pdf = Pdf::loadView('admin.suara.berita-acara-pdf', $data);
 
-        return $pdf->download('berita-acara-pemilu-raya.pdf');
+        return $pdf->download('berita-acara-suarakita.pdf');
     }
 
     public function exportExcel()
     {
         $data = $this->buildRekapData();
 
-        if (! $data['periode'] || now()->lessThan($data['periode']->waktu_selesai)) {
-            return back()->withErrors(['export' => 'Rekap Excel resmi hanya dapat diunduh setelah waktu pemilihan berakhir.']);
+        if (! $data['periode'] || now()->lessThanOrEqualTo($data['periode']->tanggal_selesai->endOfDay())) {
+            return back()->withErrors(['export' => 'Rekap Excel resmi hanya dapat diunduh setelah tanggal pemilihan berakhir.']);
         }
 
-        return Excel::download(new RekapSuaraExport($data), 'rekap-suara-pemilu-raya.xlsx');
+        return Excel::download(new RekapSuaraExport($data), 'rekap-suara-suarakita.xlsx');
     }
 
     private function buildRekapData(): array
     {
-        $periode = PeriodePemilihan::getAktif() ?? PeriodePemilihan::latest('waktu_selesai')->first();
+        $periode = PeriodePemilihan::getAktif() ?? PeriodePemilihan::latest('tanggal_selesai')->first();
 
-        $totalDpt = Pemilih::count();
-        $suaraMasuk = Pemilih::where('status_memilih', true)->count();
+        $totalDpt = $periode ? Pemilih::where('id_periode', $periode->id_periode)->count() : 0;
+        $suaraMasuk = $periode ? Pemilih::where('id_periode', $periode->id_periode)->where('status_pilih', 'sudah')->count() : 0;
         $belumMemilih = $totalDpt - $suaraMasuk;
 
         $hasilKandidat = $periode
-            ? Kandidat::where('periode_id', $periode->id)
-                ->withCount('suara')
-                ->orderBy('nomor_urut')
+            ? Kandidat::where('id_periode', $periode->id_periode)
+                ->withCount('pencatatanSuara')
+                ->orderBy('no_urut')
                 ->get()
             : collect();
 

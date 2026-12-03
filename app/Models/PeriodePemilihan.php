@@ -31,14 +31,14 @@ class PeriodePemilihan extends Model
             ->orderBy('no_urut');
     }
 
-    public function suara(): HasMany
-    {
-        return $this->hasMany(Suara::class, 'id_periode', 'id_periode');
-    }
-
     public function pemilih(): HasMany
     {
         return $this->hasMany(Pemilih::class, 'id_periode', 'id_periode');
+    }
+
+    public function pencatatanSuara(): HasMany
+    {
+        return $this->hasMany(PencatatanSuara::class, 'id_periode', 'id_periode');
     }
 
     public static function getAktif(): ?self
@@ -49,11 +49,14 @@ class PeriodePemilihan extends Model
     public function isSedangBerlangsung(): bool
     {
         return $this->status === 'aktif'
-            && now()->between($this->tanggal_mulai, $this->tanggal_selesai);
+            && now()->between(
+                $this->tanggal_mulai->copy()->startOfDay(),
+                $this->tanggal_selesai->copy()->endOfDay()
+            );
     }
 
     public function isSudahMulai(): bool
     {
-        return now()->greaterThanOrEqualTo($this->tanggal_mulai);
+        return now()->greaterThanOrEqualTo($this->tanggal_mulai->copy()->startOfDay());
     }
 }
