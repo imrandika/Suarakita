@@ -3,16 +3,16 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\AuditLog;
 use App\Models\PeriodePemilihan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class PeriodeController extends Controller
 {
     public function index()
     {
-        $periodes = PeriodePemilihan::orderByDesc('waktu_mulai')->get();
+        $periodes = PeriodePemilihan::orderByDesc('tanggal_mulai')->get();
 
         return view('admin.periode.index', compact('periodes'));
     }
@@ -20,26 +20,18 @@ class PeriodeController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'nama_kegiatan' => ['required', 'string', 'max:150'],
-            'waktu_mulai' => ['required', 'date'],
-            'waktu_selesai' => ['required', 'date', 'after:waktu_mulai'],
-            'status_aktif' => ['nullable', 'boolean'],
+            'nama_periode' => ['required', 'string', 'max:100'],
+            'status' => ['required', Rule::in(['draft', 'aktif', 'selesai'])],
+            'tanggal_mulai' => ['required', 'date'],
+            'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
         ]);
 
-        DB::transaction(function () use ($validated, $request) {
-            $aktif = $request->boolean('status_aktif');
-            if ($aktif) {
-                PeriodePemilihan::where('status_aktif', true)->update(['status_aktif' => false]);
+        DB::transaction(function () use ($validated) {
+            if ($validated['status'] === 'aktif') {
+                PeriodePemilihan::where('status', 'aktif')->update(['status' => 'selesai']);
             }
 
-            $periode = PeriodePemilihan::create([
-                'nama_kegiatan' => $validated['nama_kegiatan'],
-                'waktu_mulai' => $validated['waktu_mulai'],
-                'waktu_selesai' => $validated['waktu_selesai'],
-                'status_aktif' => $aktif,
-            ]);
-
-            AuditLog::catat('CREATE', 'PERIODE', $periode->id, "Menambah periode: {$periode->nama_kegiatan}", null, $periode->toArray());
+            PeriodePemilihan::create($validated);
         });
 
         return back()->with('success', 'Periode pemilihan berhasil dibuat.');
@@ -48,28 +40,20 @@ class PeriodeController extends Controller
     public function update(Request $request, PeriodePemilihan $periode)
     {
         $validated = $request->validate([
-            'nama_kegiatan' => ['required', 'string', 'max:150'],
-            'waktu_mulai' => ['required', 'date'],
-            'waktu_selesai' => ['required', 'date', 'after:waktu_mulai'],
-            'status_aktif' => ['nullable', 'boolean'],
+            'nama_periode' => ['required', 'string', 'max:100'],
+            'status' => ['required', Rule::in(['draft', 'aktif', 'selesai'])],
+            'tanggal_mulai' => ['required', 'date'],
+            'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
         ]);
 
-        $lama = $periode->toArray();
-
-        DB::transaction(function () use ($periode, $validated, $request, $lama) {
-            $aktif = $request->boolean('status_aktif');
-            if ($aktif) {
-                PeriodePemilihan::where('id', '!=', $periode->id)->update(['status_aktif' => false]);
+        DB::transaction(function () use ($periode, $validated) {
+            if ($validated['status'] === 'aktif') {
+                PeriodePemilihan::where('id_periode', '!=', $periode->id_periode)
+                    ->where('status', 'aktif')
+                    ->update(['status' => 'selesai']);
             }
 
-            $periode->update([
-                'nama_kegiatan' => $validated['nama_kegiatan'],
-                'waktu_mulai' => $validated['waktu_mulai'],
-                'waktu_selesai' => $validated['waktu_selesai'],
-                'status_aktif' => $aktif,
-            ]);
-
-            AuditLog::catat('UPDATE', 'PERIODE', $periode->id, "Memperbarui periode: {$periode->nama_kegiatan}", $lama, $periode->fresh()->toArray());
+            $periode->update($validated);
         });
 
         return back()->with('success', 'Periode pemilihan berhasil diperbarui.');
@@ -78,28 +62,27 @@ class PeriodeController extends Controller
     public function toggleAktif(PeriodePemilihan $periode)
     {
         DB::transaction(function () use ($periode) {
-            $newStatus = ! $periode->status_aktif;
-            if ($newStatus) {
-                PeriodePemilihan::where('id', '!=', $periode->id)->update(['status_aktif' => false]);
-            }
-            $periode->update(['status_aktif' => $newStatus]);
+            $newStatus = $periode->status === 'aktif' ? 'selesai' : 'aktif';
 
-            AuditLog::catat('UPDATE', 'PERIODE', $periode->id, "Mengubah status aktif periode {$periode->nama_kegiatan} menjadi ".($newStatus ? 'AKTIF' : 'NONAKTIF'));
+            if ($newStatus === 'aktif') {
+                PeriodePemilihan::where('id_periode', '!=', $periode->id_periode)
+                    ->where('status', 'aktif')
+                    ->update(['status' => 'selesai']);
+            }
+
+            $periode->update(['status' => $newStatus]);
         });
 
-        return back()->with('success', 'Status aktif periode diperbarui.');
+        return back()->with('success', 'Status periode berhasil diperbarui.');
     }
 
     public function destroy(PeriodePemilihan $periode)
     {
-        if ($periode->suara()->exists() || $periode->kandidat()->exists()) {
-            return back()->withErrors(['periode' => 'Periode tidak dapat dihapus karena sudah memiliki kandidat atau suara masuk.']);
+        if ($periode->pencatatanSuara()->exists() || $periode->kandidat()->exists() || $periode->pemilih()->exists()) {
+            return back()->withErrors(['periode' => 'Periode tidak dapat dihapus karena sudah memiliki data terkait.']);
         }
 
-        $lama = $periode->toArray();
         $periode->delete();
-
-        AuditLog::catat('DELETE', 'PERIODE', $lama['id'], "Menghapus periode: {$lama['nama_kegiatan']}", $lama, null);
 
         return back()->with('success', 'Periode berhasil dihapus.');
     }

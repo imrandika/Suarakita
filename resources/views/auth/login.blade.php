@@ -9,7 +9,7 @@
 </head>
 
 <body class="min-h-screen bg-cover bg-center bg-no-repeat"
-      style="background-image: linear-gradient(90deg, rgba(100,0,0,.65), rgba(120,0,0,.15)), url('{{ asset('images/login-bg.png') }}');">
+      style="background-image: linear-gradient(90deg, rgba(100,0,0,.65), rgba(120,0,0,.15)), url('{{ asset("images/login-bg.png") }}');">
 
     <main class="min-h-screen flex items-center justify-end p-6 md:p-12">
 

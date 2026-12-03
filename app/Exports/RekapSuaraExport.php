@@ -16,17 +16,16 @@ class RekapSuaraExport implements FromCollection, WithHeadings
 
         return $this->data['hasilKandidat']->map(function ($kandidat) use ($totalSuara) {
             return [
-                'No. Urut' => $kandidat->nomor_urut,
-                'Calon Ketua' => $kandidat->nama_ketua,
-                'Calon Wakil' => $kandidat->nama_wakil ?? '-',
-                'Perolehan Suara' => $kandidat->suara_count,
-                'Persentase (%)' => round(($kandidat->suara_count / $totalSuara) * 100, 2).'%',
+                'No. Urut' => $kandidat->no_urut,
+                'Nama Kandidat' => $kandidat->nama_kandidat,
+                'Perolehan Suara' => $kandidat->pencatatan_suara_count,
+                'Persentase (%)' => round(($kandidat->pencatatan_suara_count / $totalSuara) * 100, 2).'%',
             ];
         });
     }
 
     public function headings(): array
     {
-        return ['No. Urut', 'Calon Ketua', 'Calon Wakil', 'Perolehan Suara', 'Persentase (%)'];
+        return ['No. Urut', 'Nama Kandidat', 'Perolehan Suara', 'Persentase (%)'];
     }
 }

@@ -10,6 +10,8 @@ class Kandidat extends Model
 {
     protected $table = 'kandidat';
 
+    protected $primaryKey = 'id';
+
     public $timestamps = false;
 
     protected $fillable = [
@@ -26,8 +28,8 @@ class Kandidat extends Model
         return $this->belongsTo(PeriodePemilihan::class, 'id_periode', 'id_periode');
     }
 
-    public function suara(): HasMany
+    public function pencatatanSuara(): HasMany
     {
-        return $this->hasMany(Suara::class, 'kandidat_id');
+        return $this->hasMany(PencatatanSuara::class, 'id_kandidat', 'id');
     }
 }
