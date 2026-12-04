@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bilik Suara | SuaraKita</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -15,46 +15,77 @@
             min-height: 100vh;
             color: #171C26;
         }
+        .vote-option {
+            border: 1px solid #E6D9D9;
+            border-radius: 1rem;
+            background: #fff;
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .vote-option:hover {
+            transform: translateY(-3px);
+        }
         .vote-option.is-selected {
             border-color: #8F0B13;
             background-color: #FFF6F6;
             box-shadow: 0 12px 28px rgba(143, 11, 19, 0.12);
         }
+        .check-ring {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid #CBD2DC;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .check-ring.is-active {
+            border-color: #8F0B13;
+            background-color: #8F0B13;
+        }
+        .btn-sk-primary {
+            background-color: #8F0B13;
+            border-color: #8F0B13;
+            color: #fff;
+            font-weight: 700;
+        }
+        .btn-sk-primary:hover:not(:disabled) {
+            background-color: #75080F;
+            border-color: #75080F;
+            color: #fff;
+        }
     </style>
 </head>
-<body class="antialiased flex flex-col min-h-screen">
+<body class="d-flex flex-column min-vh-100">
 
     @php
         $pemilih = auth('pemilih')->user();
     @endphp
 
-    <header class="bg-white/95 backdrop-blur-md border-b border-[#EFE2E2] sticky top-0 z-40">
-        <div class="max-w-6xl mx-auto px-5 sm:px-6 h-[72px] flex items-center justify-between gap-4">
-            <a href="{{ route('home') }}" class="inline-flex items-center gap-2.5">
-                <span class="w-9 h-9 rounded-lg bg-[#8F0B13] text-white flex items-center justify-center shadow-sm">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <header class="navbar bg-white border-bottom sticky-top py-2">
+        <div class="container">
+            <a href="{{ route('home') }}" class="navbar-brand d-inline-flex align-items-center gap-2 fw-extrabold">
+                <span class="rounded-3 d-inline-flex align-items-center justify-content-center text-white"
+                      style="width: 36px; height: 36px; background-color: #8F0B13;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
                         <circle cx="9" cy="7" r="4"/>
                         <polyline points="16 11 18 13 22 9"/>
                     </svg>
                 </span>
-                <span class="text-lg font-extrabold tracking-tight">
-                    Suara<span class="text-[#8F0B13]">Kita</span>
-                </span>
+                <span class="fw-bolder">Suara<span style="color: #8F0B13;">Kita</span></span>
             </a>
 
-            <div class="flex items-center gap-3">
+            <div class="d-flex align-items-center gap-3">
                 @if ($pemilih)
-                    <div class="hidden sm:block text-right">
-                        <p class="text-xs font-bold text-[#171C26]">{{ $pemilih->nama_lengkap }}</p>
-                        <p class="text-[11px] text-[#6B7280]">NIK: {{ $pemilih->nik }}</p>
+                    <div class="d-none d-sm-block text-end">
+                        <div class="small fw-bold">{{ $pemilih->nama_lengkap }}</div>
+                        <div class="text-secondary" style="font-size: 0.72rem;">NIK: {{ $pemilih->nik }}</div>
                     </div>
                 @endif
 
                 <form action="{{ route('logout') }}" method="POST">
                     @csrf
-                    <button type="submit"
-                            class="px-4 py-2 rounded-lg border border-[#E5D3D3] text-xs sm:text-sm font-semibold text-[#8F0B13] hover:bg-[#FFF5F5] transition">
+                    <button type="submit" class="btn btn-outline-danger btn-sm fw-semibold px-3">
                         Keluar
                     </button>
                 </form>
@@ -62,21 +93,19 @@
         </div>
     </header>
 
-    <main class="flex-1 max-w-6xl w-full mx-auto px-5 sm:px-6 py-10 sm:py-14">
-        <div class="max-w-2xl mb-8">
-            <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FDF0F0] border border-[#F1CCCC] text-[#8F0B13] text-xs font-semibold">
+    <main class="flex-grow-1 container py-5">
+        <div class="mb-4" style="max-width: 680px;">
+            <span class="badge rounded-pill px-3 py-2 fw-semibold" style="background-color: #FDF0F0; color: #8F0B13; border: 1px solid #F1CCCC;">
                 {{ $periode?->nama_periode ?? 'Bilik Suara Digital' }}
             </span>
-            <h1 class="mt-4 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#171C26]">
-                Pilih Surat Suara Anda
-            </h1>
-            <p class="mt-2 text-sm sm:text-base text-[#525866]">
+            <h1 class="display-6 fw-bolder mt-3 mb-2">Pilih Surat Suara Anda</h1>
+            <p class="text-secondary mb-0">
                 Silakan pilih satu pasangan calon di bawah ini, lalu tekan tombol kirim. Hak suara hanya dapat digunakan satu kali.
             </p>
         </div>
 
         @if ($errors->any())
-            <div class="mb-6 rounded-xl border border-red-200 bg-red-50 px-5 py-3.5 text-sm font-medium text-red-700">
+            <div class="alert alert-danger rounded-3 mb-4 small fw-medium">
                 {{ $errors->first() }}
             </div>
         @endif
@@ -85,7 +114,7 @@
             @csrf
             <input type="hidden" name="id_kandidat" id="selected-kandidat-id" value="">
 
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="row g-4">
                 @forelse ($kandidat as $index => $item)
                     @php
                         $nomorLabel = str_pad((string) ($item->no_urut ?: ($index + 1)), 2, '0', STR_PAD_LEFT);
@@ -93,73 +122,74 @@
                             ? asset('storage/'.ltrim((string) $item->foto, '/'))
                             : asset($index % 2 === 0 ? 'images/paslon-1.jpg' : 'images/paslon-2.jpg');
                     @endphp
-                    <button type="button"
-                            data-vote-card
-                            data-kandidat-id="{{ $item->id }}"
-                            data-kandidat-label="Paslon {{ $nomorLabel }} — {{ $item->nama_kandidat }}"
-                            class="vote-option text-left bg-white border border-[#E6D9D9] rounded-2xl p-6 transition-all duration-200 hover:-translate-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8F0B13]">
-                        <div class="flex items-center justify-between gap-2 mb-5">
-                            <span class="inline-flex items-center px-3 py-1 rounded-full bg-[#8F0B13] text-white text-[11px] font-bold tracking-wider uppercase">
-                                Paslon {{ $nomorLabel }}
-                            </span>
-                            <span data-check-ring class="w-6 h-6 rounded-full border-2 border-[#CBD2DC] flex items-center justify-center">
-                                <svg class="w-3.5 h-3.5 text-white hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                                    <polyline points="20 6 9 17 4 12"/>
-                                </svg>
-                            </span>
-                        </div>
-
-                        <div class="flex items-center gap-4 mb-4">
-                            <img src="{{ $fotoUrl }}"
-                                 alt="{{ $item->nama_kandidat }}"
-                                 class="w-16 h-16 rounded-full object-cover object-top border border-[#E8D8D8] shrink-0">
-                            <div>
-                                <h2 class="text-lg font-extrabold text-[#171C26] leading-snug">
-                                    {{ $item->nama_kandidat }}
-                                </h2>
-                                <p class="text-xs text-[#6B7280] mt-0.5">
-                                    Nomor Urut {{ $nomorLabel }}
-                                </p>
+                    <div class="col-12 col-md-6 col-lg-4">
+                        <button type="button"
+                                data-vote-card
+                                data-kandidat-id="{{ $item->id }}"
+                                data-kandidat-label="Paslon {{ $nomorLabel }} — {{ $item->nama_kandidat }}"
+                                class="vote-option text-start w-100 h-100 p-4">
+                            <div class="d-flex align-items-center justify-content-between mb-3">
+                                <span class="badge rounded-pill px-3 py-2 text-uppercase" style="background-color: #8F0B13;">
+                                    Paslon {{ $nomorLabel }}
+                                </span>
+                                <span data-check-ring class="check-ring">
+                                    <svg class="d-none text-white" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                                        <polyline points="20 6 9 17 4 12"/>
+                                    </svg>
+                                </span>
                             </div>
-                        </div>
 
-                        @if ($item->visi)
-                            <p class="text-xs text-[#4B5563] line-clamp-3 leading-relaxed border-t border-[#F2E7E7] pt-3">
-                                <span class="font-bold text-[#171C26]">Visi:</span> {{ $item->visi }}
-                            </p>
-                        @endif
-                    </button>
+                            <div class="d-flex align-items-center gap-3 mb-3">
+                                <img src="{{ $fotoUrl }}"
+                                     alt="{{ $item->nama_kandidat }}"
+                                     class="rounded-circle object-fit-cover border flex-shrink-0"
+                                     style="width: 64px; height: 64px; object-position: top;">
+                                <div>
+                                    <h2 class="h6 fw-bolder mb-0">{{ $item->nama_kandidat }}</h2>
+                                    <div class="text-secondary small">Nomor Urut {{ $nomorLabel }}</div>
+                                </div>
+                            </div>
+
+                            @if ($item->visi)
+                                <p class="small text-secondary border-top pt-3 mb-0">
+                                    <strong class="text-dark">Visi:</strong> {{ \Illuminate\Support\Str::limit($item->visi, 120) }}
+                                </p>
+                            @endif
+                        </button>
+                    </div>
                 @empty
-                    <div class="col-span-full bg-white border border-[#EDE0E0] rounded-2xl p-8 text-center text-sm text-[#525866]">
-                        Belum ada pasangan calon terdaftar pada periode pemilihan aktif.
+                    <div class="col-12">
+                        <div class="card border rounded-4 p-4 text-center text-secondary small">
+                            Belum ada pasangan calon terdaftar pada periode pemilihan aktif.
+                        </div>
                     </div>
                 @endforelse
             </div>
 
-            <div class="mt-8 bg-white border border-[#EDE0E0] rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-                <div>
-                    <p class="text-[11px] font-bold tracking-widest uppercase text-[#6B7280]">
-                        Status Pilihan
-                    </p>
-                    <p id="official-status-text" class="mt-1 text-sm sm:text-base font-bold text-[#171C26]">
-                        Belum ada pasangan calon dipilih
-                    </p>
-                </div>
+            <div class="card border rounded-4 shadow-sm mt-4">
+                <div class="card-body p-4 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+                    <div>
+                        <div class="text-uppercase fw-bold text-secondary" style="font-size: 0.7rem; letter-spacing: 0.08em;">
+                            Status Pilihan
+                        </div>
+                        <div id="official-status-text" class="fw-bold mt-1">
+                            Belum ada pasangan calon dipilih
+                        </div>
+                    </div>
 
-                <button type="submit"
-                        id="official-submit-btn"
-                        disabled
-                        class="px-6 py-3.5 rounded-xl bg-[#8F0B13] hover:bg-[#75080F] text-white text-sm font-semibold shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed">
-                    Kirim Pilihan Saya
-                </button>
+                    <button type="submit" id="official-submit-btn" disabled class="btn btn-sk-primary px-4 py-2.5 rounded-3">
+                        Kirim Pilihan Saya
+                    </button>
+                </div>
             </div>
         </form>
     </main>
 
-    <footer class="bg-[#880810] text-white py-4 text-center text-xs sm:text-sm">
+    <footer class="text-white text-center py-3 small" style="background-color: #880810;">
         SuaraKita — Langsung, Umum, Bebas, Rahasia, Jujur, dan Adil.
     </footer>
 
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const cards = Array.from(document.querySelectorAll('[data-vote-card]'));
@@ -175,10 +205,8 @@
                         const ring = item.querySelector('[data-check-ring]');
                         const icon = ring?.querySelector('svg');
                         if (ring && icon) {
-                            ring.classList.toggle('border-[#8F0B13]', active);
-                            ring.classList.toggle('bg-[#8F0B13]', active);
-                            ring.classList.toggle('border-[#CBD2DC]', !active);
-                            icon.classList.toggle('hidden', !active);
+                            ring.classList.toggle('is-active', active);
+                            icon.classList.toggle('d-none', !active);
                         }
                     });
 

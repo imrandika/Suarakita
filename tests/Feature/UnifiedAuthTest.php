@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Pemilih;
+use App\Models\PeriodePemilihan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -29,6 +30,22 @@ class UnifiedAuthTest extends TestCase
         $this->assertAuthenticatedAs($admin, 'web');
     }
 
+    public function test_admin_can_register_via_register_admin_page(): void
+    {
+        $response = $this->post(route('admin.register.store'), [
+            'name' => 'Panitia Baru',
+            'email' => 'baru@suarakita.test',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+        ]);
+
+        $response->assertRedirect(route('login'));
+        $this->assertDatabaseHas('users', [
+            'email' => 'baru@suarakita.test',
+            'role' => 'admin',
+        ]);
+    }
+
     public function test_non_admin_user_cannot_access_admin_routes(): void
     {
         $user = User::factory()->create([
@@ -43,57 +60,58 @@ class UnifiedAuthTest extends TestCase
             ->assertSessionHasErrors('login');
     }
 
-    public function test_pemilih_who_has_not_voted_is_redirected_to_voting_index_on_login(): void
+    public function test_pemilih_can_login_with_nik_when_periode_is_active(): void
     {
+        $periode = PeriodePemilihan::create([
+            'nama_periode' => 'Pemilihan Lurah 2026',
+            'status' => 'aktif',
+            'tanggal_mulai' => now()->toDateString(),
+            'tanggal_selesai' => now()->addDays(7)->toDateString(),
+        ]);
+
         $pemilih = Pemilih::create([
-            'nim' => '220101001',
-            'nama_lengkap' => 'Budi Santoso',
-            'email' => 'budi@mahasiswa.ac.id',
-            'password' => 'Password123!',
-            'status_memilih' => false,
+            'id_periode' => $periode->id_periode,
+            'nik' => '3201010101010001',
+            'nama_lengkap' => 'Andi Saputra',
+            'alamat' => 'Jl. Merdeka No. 10',
+            'rt_rw' => '001/002',
+            'status_pilih' => 'belum',
         ]);
 
         $response = $this->post(route('login.store'), [
-            'login' => '220101001',
-            'password' => 'Password123!',
+            'login' => '3201010101010001',
         ]);
 
-        $response->assertRedirect(route('voting.index'));
+        $response->assertRedirect(route('beranda'));
         $this->assertAuthenticatedAs($pemilih, 'pemilih');
     }
 
-    public function test_pemilih_who_has_already_voted_is_redirected_to_voting_selesai_on_login(): void
+    public function test_pemilih_login_fails_when_no_active_periode_exists(): void
     {
-        $pemilih = Pemilih::create([
-            'nim' => '220101002',
-            'nama_lengkap' => 'Siti Aminah',
-            'email' => 'siti@mahasiswa.ac.id',
-            'password' => 'Password123!',
-            'status_memilih' => true,
-            'waktu_memilih' => now(),
-        ]);
-
         $response = $this->post(route('login.store'), [
-            'login' => '220101002',
-            'password' => 'Password123!',
+            'login' => '3201010101010001',
         ]);
 
-        $response->assertRedirect(route('voting.selesai'));
-        $this->assertAuthenticatedAs($pemilih, 'pemilih');
+        $response->assertSessionHasErrors('login');
     }
 
     public function test_login_is_rate_limited_after_five_failed_attempts(): void
     {
+        PeriodePemilihan::create([
+            'nama_periode' => 'Pemilihan Lurah 2026',
+            'status' => 'aktif',
+            'tanggal_mulai' => now()->toDateString(),
+            'tanggal_selesai' => now()->addDays(7)->toDateString(),
+        ]);
+
         for ($i = 0; $i < 5; $i++) {
             $this->post(route('login.store'), [
-                'login' => '999999999',
-                'password' => 'salah-password',
+                'login' => '9999999999999999',
             ])->assertSessionHasErrors('login');
         }
 
         $response = $this->post(route('login.store'), [
-            'login' => '999999999',
-            'password' => 'salah-password',
+            'login' => '9999999999999999',
         ]);
 
         $response->assertSessionHasErrors('login');
@@ -103,13 +121,13 @@ class UnifiedAuthTest extends TestCase
         );
     }
 
-    public function test_logout_clears_authentication_and_redirects_home(): void
+    public function test_logout_clears_authentication_and_redirects_to_login(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
 
         $this->actingAs($admin, 'web')
             ->post(route('logout'))
-            ->assertRedirect(route('home'));
+            ->assertRedirect(route('login'));
 
         $this->assertGuest('web');
     }

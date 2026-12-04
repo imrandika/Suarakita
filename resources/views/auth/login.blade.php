@@ -4,19 +4,85 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login | SuaraKita</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --sk-red: #8F0B13;
+            --sk-red-dark: #75080F;
+        }
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
+            min-height: 100vh;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+        .login-card {
+            max-width: 440px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            border: 1px solid #f3d6d8;
+            border-radius: 1.25rem;
+        }
+        .brand-divider {
+            width: 64px;
+            height: 4px;
+            background-color: var(--sk-red);
+            border-radius: 999px;
+        }
+        .sk-tab-wrap {
+            background-color: #fdf2f2;
+            border: 1px solid #f5d0d2;
+            border-radius: 0.75rem;
+            padding: 0.25rem;
+        }
+        .sk-tab-btn {
+            border: 0;
+            border-radius: 0.6rem;
+            font-weight: 700;
+            font-size: 0.875rem;
+            padding: 0.6rem 0.75rem;
+            color: var(--sk-red);
+            background: transparent;
+            transition: all 0.2s ease;
+        }
+        .sk-tab-btn.active {
+            background-color: var(--sk-red);
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(143, 11, 19, 0.2);
+        }
+        .btn-sk-primary {
+            background-color: var(--sk-red);
+            border-color: var(--sk-red);
+            color: #fff;
+            font-weight: 700;
+        }
+        .btn-sk-primary:hover {
+            background-color: var(--sk-red-dark);
+            border-color: var(--sk-red-dark);
+            color: #fff;
+        }
+        .btn-sk-outline {
+            border-color: var(--sk-red);
+            color: var(--sk-red);
+            font-weight: 700;
+        }
+        .btn-sk-outline:hover {
+            background-color: #fdf2f2;
+            border-color: var(--sk-red);
+            color: var(--sk-red-dark);
+        }
+        .form-control:focus {
+            border-color: var(--sk-red);
+            box-shadow: 0 0 0 0.2rem rgba(143, 11, 19, 0.15);
         }
     </style>
 </head>
-
-<body class="min-h-screen bg-cover bg-center bg-no-repeat"
-      style="background-image: linear-gradient(90deg, rgba(100,0,0,.68), rgba(120,0,0,.2)), url('{{ asset("images/login-bg.png") }}');">
+<body style="background-image: linear-gradient(90deg, rgba(100,0,0,.68), rgba(120,0,0,.2)), url('{{ asset("images/login-bg.png") }}');">
 
     @php
         $initialTab = old('login_mode') === 'admin' || str_contains((string) old('login', ''), '@')
@@ -24,58 +90,57 @@
             : 'pemilih';
     @endphp
 
-    <main class="min-h-screen flex items-center justify-end p-5 md:p-12">
-        <section class="w-full max-w-md bg-white/95 backdrop-blur-sm rounded-2xl shadow-2xl p-7 md:p-9 border border-red-100">
-
-            <div class="text-center mb-6">
-                <h1 class="text-4xl font-extrabold text-red-700 tracking-tight">
-                    Suara<span class="text-gray-900">Kita</span>
+    <main class="min-vh-100 d-flex align-items-center justify-content-center justify-content-md-end p-3 p-md-5">
+        <section class="login-card shadow-lg p-4 p-md-5">
+            <div class="text-center mb-4">
+                <h1 class="fw-bolder mb-1" style="font-size: 2.25rem; letter-spacing: -0.02em;">
+                    <span style="color: #8F0B13;">Suara</span><span class="text-dark">Kita</span>
                 </h1>
-                <p class="text-gray-500 text-sm mt-1.5">
-                    Sistem Pemilihan Digital Merah Putih
-                </p>
-                <div class="w-16 h-1 bg-red-700 mx-auto mt-4 rounded-full"></div>
+                <p class="text-secondary small mb-0">Sistem Pemilihan Digital Merah Putih</p>
+                <div class="brand-divider mx-auto mt-3"></div>
             </div>
 
             <!-- Mode Tabs: Pemilih (NIK) vs Admin (Email) -->
-            <div class="grid grid-cols-2 gap-1.5 p-1 bg-red-50/80 border border-red-100 rounded-xl mb-6" role="tablist" aria-label="Pilih jenis login">
-                <button type="button"
-                        id="tab-btn-pemilih"
-                        data-tab="pemilih"
-                        role="tab"
-                        aria-selected="{{ $initialTab === 'pemilih' ? 'true' : 'false' }}"
-                        class="tab-btn py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all">
-                    Pemilih (NIK)
-                </button>
-                <button type="button"
-                        id="tab-btn-admin"
-                        data-tab="admin"
-                        role="tab"
-                        aria-selected="{{ $initialTab === 'admin' ? 'true' : 'false' }}"
-                        class="tab-btn py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all">
-                    Admin (Email)
-                </button>
+            <div class="sk-tab-wrap row g-1 mb-4" role="tablist" aria-label="Pilih jenis login">
+                <div class="col-6 d-grid">
+                    <button type="button"
+                            id="tab-btn-pemilih"
+                            data-tab="pemilih"
+                            role="tab"
+                            aria-selected="{{ $initialTab === 'pemilih' ? 'true' : 'false' }}"
+                            class="sk-tab-btn {{ $initialTab === 'pemilih' ? 'active' : '' }}">
+                        Pemilih (NIK)
+                    </button>
+                </div>
+                <div class="col-6 d-grid">
+                    <button type="button"
+                            id="tab-btn-admin"
+                            data-tab="admin"
+                            role="tab"
+                            aria-selected="{{ $initialTab === 'admin' ? 'true' : 'false' }}"
+                            class="sk-tab-btn {{ $initialTab === 'admin' ? 'active' : '' }}">
+                        Admin (Email)
+                    </button>
+                </div>
             </div>
 
             @if (session('success'))
-                <div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+                <div class="alert alert-success py-2 px-3 small fw-medium rounded-3 mb-3">
                     {{ session('success') }}
                 </div>
             @endif
 
             @if ($errors->any())
-                <div class="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+                <div class="alert alert-danger py-2 px-3 small fw-medium rounded-3 mb-3">
                     {{ $errors->first() }}
                 </div>
             @endif
 
             <!-- FORM PEMILIH (LOGIN VIA NIK) -->
-            <div id="panel-pemilih" class="{{ $initialTab === 'pemilih' ? '' : 'hidden' }}">
-                <div class="mb-5">
-                    <h2 class="text-xl font-bold text-gray-800">
-                        Masuk Pemilih
-                    </h2>
-                    <p class="text-gray-500 text-sm mt-1">
+            <div id="panel-pemilih" class="{{ $initialTab === 'pemilih' ? '' : 'd-none' }}">
+                <div class="mb-3">
+                    <h2 class="h5 fw-bold text-dark mb-1">Masuk Pemilih</h2>
+                    <p class="text-secondary small mb-0">
                         Masukkan 16 digit NIK yang terdaftar pada DPT periode aktif untuk menuju bilik suara.
                     </p>
                 </div>
@@ -84,8 +149,8 @@
                     @csrf
                     <input type="hidden" name="login_mode" value="pemilih">
 
-                    <div class="mb-6">
-                        <label for="nik-input" class="block text-sm font-semibold text-gray-700 mb-2">
+                    <div class="mb-4">
+                        <label for="nik-input" class="form-label small fw-semibold text-dark">
                             NIK (Nomor Induk Kependudukan)
                         </label>
                         <input
@@ -98,29 +163,26 @@
                             value="{{ $initialTab === 'pemilih' ? old('login') : '' }}"
                             placeholder="Contoh: 3201012345670001"
                             required
-                            class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-red-600 tracking-wide"
+                            class="form-control form-control-lg rounded-3 fs-6"
                         >
-                        <p class="mt-2 text-xs text-gray-500">
+                        <div class="form-text small">
                             Login pemilih tidak memerlukan password, cukup NIK terdaftar.
-                        </p>
+                        </div>
                     </div>
 
-                    <button
-                        type="submit"
-                        class="w-full bg-red-700 hover:bg-red-800 text-white font-bold py-3 rounded-xl transition duration-200 shadow-md"
-                    >
-                        Masuk dengan NIK
-                    </button>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-sk-primary btn-lg rounded-3 fs-6">
+                            Masuk dengan NIK
+                        </button>
+                    </div>
                 </form>
             </div>
 
             <!-- FORM ADMIN (LOGIN VIA EMAIL & PASSWORD) -->
-            <div id="panel-admin" class="{{ $initialTab === 'admin' ? '' : 'hidden' }}">
-                <div class="mb-5">
-                    <h2 class="text-xl font-bold text-gray-800">
-                        Masuk Panitia / Admin
-                    </h2>
-                    <p class="text-gray-500 text-sm mt-1">
+            <div id="panel-admin" class="{{ $initialTab === 'admin' ? '' : 'd-none' }}">
+                <div class="mb-3">
+                    <h2 class="h5 fw-bold text-dark mb-1">Masuk Panitia / Admin</h2>
+                    <p class="text-secondary small mb-0">
                         Gunakan email dan password akun panitia untuk mengelola pemilihan.
                     </p>
                 </div>
@@ -129,8 +191,8 @@
                     @csrf
                     <input type="hidden" name="login_mode" value="admin">
 
-                    <div class="mb-4">
-                        <label for="email-input" class="block text-sm font-semibold text-gray-700 mb-2">
+                    <div class="mb-3">
+                        <label for="email-input" class="form-label small fw-semibold text-dark">
                             Email Admin
                         </label>
                         <input
@@ -140,12 +202,12 @@
                             value="{{ $initialTab === 'admin' ? old('login') : '' }}"
                             placeholder="Masukkan email admin"
                             required
-                            class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-red-600"
+                            class="form-control form-control-lg rounded-3 fs-6"
                         >
                     </div>
 
-                    <div class="mb-6">
-                        <label for="password-input" class="block text-sm font-semibold text-gray-700 mb-2">
+                    <div class="mb-4">
+                        <label for="password-input" class="form-label small fw-semibold text-dark">
                             Password
                         </label>
                         <input
@@ -154,36 +216,31 @@
                             name="password"
                             placeholder="Masukkan password"
                             required
-                            class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-600 focus:border-red-600"
+                            class="form-control form-control-lg rounded-3 fs-6"
                         >
                     </div>
 
-                    <button
-                        type="submit"
-                        class="w-full bg-red-700 hover:bg-red-800 text-white font-bold py-3 rounded-xl transition duration-200 shadow-md"
-                    >
-                        Masuk sebagai Admin
-                    </button>
-
-                    <a
-                        href="{{ route('admin.register') }}"
-                        class="block w-full text-center border border-red-700 text-red-700 hover:bg-red-50 font-bold py-3 rounded-xl transition duration-200 mt-3"
-                    >
-                        Buat Akun Admin
-                    </a>
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-sk-primary btn-lg rounded-3 fs-6">
+                            Masuk sebagai Admin
+                        </button>
+                        <a href="{{ route('admin.register') }}" class="btn btn-sk-outline btn-lg rounded-3 fs-6">
+                            Buat Akun Admin
+                        </a>
+                    </div>
                 </form>
             </div>
 
-            <div class="mt-6 pt-5 border-t border-gray-100 text-center text-xs text-gray-400">
-                <span>&copy; 2026 SuaraKita. Semua Hak Dilindungi.</span>
+            <div class="mt-4 pt-3 border-top text-center text-muted" style="font-size: 0.75rem;">
+                &copy; 2026 SuaraKita. Semua Hak Dilindungi.
             </div>
-
         </section>
     </main>
 
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const tabButtons = Array.from(document.querySelectorAll('.tab-btn'));
+            const tabButtons = Array.from(document.querySelectorAll('.sk-tab-btn'));
             const panelPemilih = document.getElementById('panel-pemilih');
             const panelAdmin = document.getElementById('panel-admin');
             const nikInput = document.getElementById('nik-input');
@@ -195,15 +252,11 @@
                 tabButtons.forEach((btn) => {
                     const isActive = btn.dataset.tab === tab;
                     btn.setAttribute('aria-selected', String(isActive));
-                    btn.classList.toggle('bg-red-700', isActive);
-                    btn.classList.toggle('text-white', isActive);
-                    btn.classList.toggle('shadow-sm', isActive);
-                    btn.classList.toggle('text-red-800', !isActive);
-                    btn.classList.toggle('hover:bg-red-100/70', !isActive);
+                    btn.classList.toggle('active', isActive);
                 });
 
-                panelPemilih.classList.toggle('hidden', tab !== 'pemilih');
-                panelAdmin.classList.toggle('hidden', tab !== 'admin');
+                panelPemilih.classList.toggle('d-none', tab !== 'pemilih');
+                panelAdmin.classList.toggle('d-none', tab !== 'admin');
             }
 
             setActiveTab(currentTab);
